@@ -10,8 +10,6 @@ COLORS = ["#e21b3c", "#1368ce", "#d89e00", "#26890c"]
 
 class PlayWindow(AppWindow):
     def __init__(self, master, storage, session: QuizSession):
-        if len(session.player_names) != 1:
-            raise ValueError("Play requires a session for one user")
         super().__init__(master, storage, "Play", "720x480", (560, 400))
         self.session = session
         self.remaining = 0
@@ -22,9 +20,11 @@ class PlayWindow(AppWindow):
         top.pack(fill="x")
         self.progress_var = tk.StringVar()
         self.timer_var = tk.StringVar()
-        ttk.Label(top, textvariable=self.progress_var).pack(side="left")
-        ttk.Label(top, textvariable=self.timer_var, font=("", 18, "bold")).pack(
-            side="right"
+        ttk.Label(
+            top, textvariable=self.timer_var, font=("", 18, "bold")
+        ).pack(side="right")
+        ttk.Label(top, textvariable=self.progress_var, wraplength=440).pack(
+            side="left"
         )
 
         self.prompt_var = tk.StringVar()
@@ -51,14 +51,21 @@ class PlayWindow(AppWindow):
                 wraplength=300,
                 command=lambda i=i: self.choose(i),
             )
-            button.grid(row=i // 2, column=i % 2, sticky="nsew", padx=4, pady=4)
+            button.grid(
+                row=i // 2, column=i % 2, sticky="nsew", padx=4, pady=4
+            )
             self.buttons.append(button)
             self.bind(f"<KeyPress-{i + 1}>", lambda _e, i=i: self.choose(i))
 
         self.status_var = tk.StringVar()
         ttk.Label(self.body, textvariable=self.status_var).pack(pady=(8, 0))
         self.score_var = tk.StringVar()
-        ttk.Label(self.body, textvariable=self.score_var).pack()
+        ttk.Label(
+            self.body,
+            textvariable=self.score_var,
+            wraplength=520,
+            justify="center",
+        ).pack()
 
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.focus_force()
@@ -70,8 +77,10 @@ class PlayWindow(AppWindow):
             self.show_results()
             return
         q = turn.question
+        question_number = self.session.index() + 1
+        total_questions = self.session.total_questions()
         self.progress_var.set(
-            f"Question {self.session.index() + 1} / {self.session.total_questions()}"
+            f"Question {question_number} / {total_questions} - {turn.player}"
         )
         self.prompt_var.set(q.prompt)
         for i, button in enumerate(self.buttons):
@@ -123,22 +132,27 @@ class PlayWindow(AppWindow):
         self.show_turn()
 
     def update_score(self):
-        self.score_var.set(f"Score: {self.session.scores()[0].score}")
+        scores = self.session.scores()
+        self.score_var.set(
+            "  |  ".join(f"{player.name}: {player.score}" for player in scores)
+        )
 
     def show_results(self):
         self.stop_timer()
         self.timer_var.set("")
         self.progress_var.set("Finished")
-        score = self.session.scores()[0].score
-        self.prompt_var.set(f"Score: {score} / {self.session.total_questions()}")
+        scores = self.session.scores()
+        ranked = sorted(scores, key=lambda player: -player.score)
+        self.prompt_var.set(
+            "\n".join(f"{player.name}: {player.score}" for player in ranked)
+        )
         for button in self.buttons:
             button.grid_remove()
         self.status_var.set("Closing automatically")
         self.score_var.set("")
         if not self.saved and self.session.question_set.id is not None:
-            self.storage.save_round(
-                self.session.to_round(datetime.now().isoformat(timespec="seconds"))
-            )
+            played_at = datetime.now().isoformat(timespec="seconds")
+            self.storage.save_round(self.session.to_round(played_at))
             self.saved = True
         self.timer_job = self.after(5000, self.close)
 
