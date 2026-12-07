@@ -15,6 +15,7 @@ class PlayWindow(AppWindow):
         self.remaining = 0
         self.timer_job = None
         self.saved = False
+        self.locked = False
 
         top = ttk.Frame(self.body)
         top.pack(fill="x")
@@ -42,18 +43,19 @@ class PlayWindow(AppWindow):
         grid.rowconfigure((0, 1), weight=1, uniform="o")
         self.buttons = []
         for i in range(4):
-            button = tk.Button(
+            button = tk.Label(
                 grid,
                 bg=COLORS[i],
                 fg="white",
-                activebackground=COLORS[i],
                 font=("", 13, "bold"),
                 wraplength=300,
-                command=lambda i=i: self.choose(i),
+                anchor="center",
+                justify="center",
             )
             button.grid(
                 row=i // 2, column=i % 2, sticky="nsew", padx=4, pady=4
             )
+            button.bind("<Button-1>", lambda _e, i=i: self.choose(i))
             self.buttons.append(button)
             self.bind(f"<KeyPress-{i + 1}>", lambda _e, i=i: self.choose(i))
 
@@ -83,10 +85,9 @@ class PlayWindow(AppWindow):
             f"Question {question_number} / {total_questions} - {turn.player}"
         )
         self.prompt_var.set(q.prompt)
+        self.locked = False
         for i, button in enumerate(self.buttons):
-            button.config(
-                text=f"{i + 1}. {q.options[i]}", bg=COLORS[i], state="normal"
-            )
+            button.config(text=f"{i + 1}. {q.options[i]}", bg=COLORS[i])
         self.status_var.set("")
         self.update_score()
         self.remaining = self.session.question_set.time_limit
@@ -107,16 +108,18 @@ class PlayWindow(AppWindow):
             self.timer_job = None
 
     def choose(self, index):
+        if self.locked:
+            return
         turn = self.session.current()
         if turn is None or turn.answered:
             return
+        self.locked = True
         self.stop_timer()
         correct = self.session.answer(-1 if index is None else index)
         right = turn.question.correct_index
         for i, button in enumerate(self.buttons):
             if i != right:
                 button.config(bg="#999999")
-            button.config(state="disabled", disabledforeground="white")
         if index is None:
             self.status_var.set("Time's up!")
         elif correct:
