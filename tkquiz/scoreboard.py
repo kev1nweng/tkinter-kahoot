@@ -7,7 +7,9 @@ class ScoreboardWindow(AppWindow):
     def __init__(self, master, storage):
         super().__init__(master, storage, "Scoreboard", "500x350", (600, 250))
 
-        self.table = ttk.Treeview(self.body, columns=("rank", "name", "score"), show="headings")
+        self.table = ttk.Treeview(
+            self.body, columns=("rank", "name", "score"), show="headings"
+        )
         self.table.heading("rank", text="Rank")
         self.table.heading("name", text="Player")
         self.table.heading("score", text="Score")
@@ -36,4 +38,4 @@ class ScoreboardWindow(AppWindow):
 
 
 def get_score(player):
-    return player.score  
+    return player.score

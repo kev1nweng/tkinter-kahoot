@@ -81,16 +81,16 @@ class QuestionForm(Form):
         for i, var in enumerate(self.option_vars):
             line = ttk.Frame(self)
             line.columnconfigure(1, weight=1)
-            ttk.Radiobutton(
-                line, variable=self.correct_var, value=i
-            ).grid(row=0, column=0)
+            ttk.Radiobutton(line, variable=self.correct_var, value=i).grid(
+                row=0, column=0
+            )
             ttk.Entry(line, textvariable=var).grid(
                 row=0, column=1, sticky="ew"
             )
             self.add_row(f"Option {i + 1}", line)
-        ttk.Label(self, text="Select the radio next to the correct option.").grid(
-            row=self.row, column=0, columnspan=2, sticky="w"
-        )
+        ttk.Label(
+            self, text="Select the radio next to the correct option."
+        ).grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
         self.add_error_line()
         if question:
