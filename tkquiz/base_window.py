@@ -11,7 +11,7 @@ class AppWindow(tk.Toplevel):
         self.minsize(*minsize)
         self.body = ttk.Frame(self, padding=12)
         self.body.pack(fill="both", expand=True)
-
-    def close(self):
         self.protocol("WM_DELETE_WINDOW", self.close)
+
+    def close(self) -> None:
         self.destroy()
