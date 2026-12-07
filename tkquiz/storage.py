@@ -3,6 +3,13 @@ import sqlite3
 from tkquiz.models import QuestionSet, Question, PlayerScore, Round
 from tkquiz.rules import check_question, check_set
 
+# Database layout.
+# sets      title and the seconds allowed per question.
+# questions one set's questions: prompt, four options, index of the right one
+#           (0 to 3). Deleted with its set.
+# rounds    one played round: set title, played time, question count. set_id
+#           turns NULL when the set goes, so old results still read.
+# players   name and score for each player of a round. Deleted with its round.
 SCHEMA = """
     CREATE TABLE IF NOT EXISTS sets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
